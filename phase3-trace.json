@@ -1,0 +1,29 @@
+{
+  "example_only": true,
+  "trace_id": "00000000-0000-4000-8000-000000000003",
+  "timestamp_ist": "2026-11-28T15:20:00+05:30",
+  "entra_user_oid": "oid-xxxx",
+  "rbac_domain": "FIN",
+  "telemetry": {
+    "application_insights_region": "centralindia",
+    "log_analytics_region": "centralindia",
+    "sentinel_workspace_region": "centralindia",
+    "capture_order": ["presidio_mask", "otel_genai_capture", "azure_monitor_export"],
+    "raw_prompt_recorded": false,
+    "privacy_policy": "drop_content_if_masking_fails",
+    "external_saas_tracing": false,
+    "phoenix_enabled": false
+  },
+  "retrieval_mode": "prefix_cache_under_80",
+  "guardrail_verdict": {
+    "presidio_masked": 0,
+    "injection_score": 0.01,
+    "sql_ast_pass": true
+  },
+  "executed_sql": "SELECT business_unit, revenue_cr, gross_margin_pct FROM fin_kpis.v_gross_margin WHERE quarter = '2026-Q2' LIMIT 50;",
+  "python_df_tool": null,
+  "output_verifier": { "location": "fastapi_orchestrator", "source": "postgresql_rows", "runtime_ms_target": 5, "gpu_used": false, "attempts": 1 },
+  "response_fields": ["verified_table", "narrative_summary"],
+  "model_checkpoint_sha256": "sha256-xxxx",
+  "numeric_grounding_verified": true
+}

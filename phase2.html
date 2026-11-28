@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Phase 2: explore private KPI formula ingestion, human approval, and versioned publication.">
+  <title>Phase 2 · KPI ingestion</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="phase2.js" defer></script>
+  <script src="tooltips.js" defer></script>
+</head>
+<body>
+  <main>
+    <nav class="phase-nav" aria-label="Workflow phases"><a href="index.html">01 · Model & cost</a><a href="phase2.html" aria-current="page">02 · KPI ingestion</a><a href="phase3.html">03 · Live queries</a><a href="phase4.html">04 · Quality gates</a></nav>
+    <header>
+      <div><p class="eyebrow">PERFORMANCE ANALYSIS / PHASE 02</p><h1>Draft locally.<br><span>Approve together.</span></h1></div>
+      <div class="region"><span class="dot"></span> Central India <span class="target">Private VNet · target</span></div>
+    </header>
+    <section class="architecture ingestion" aria-labelledby="pipeline-title">
+      <div class="section-heading"><h2 id="pipeline-title">KPI formula ingestion</h2><span class="hint">Interactive illustration</span></div>
+      <div class="pipeline-controls">
+        <label for="outcome">Path <select id="outcome"><option value="pending">Pending review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="blocked">Self-approval blocked</option></select></label>
+        <div class="embedding-option"><label class="embedding-toggle"><input type="checkbox" id="use-embeddings"> Optional embeddings</label><span class="has-tooltip"><button class="help-trigger" type="button" aria-label="When embeddings are needed" aria-describedby="embedding-policy">ⓘ</button><span class="info-tooltip" id="embedding-policy" role="tooltip"><strong>≤60 KPIs/domain (~80 total): no embeddings or pgvector.</strong><span>~3–4K tokens in native 32K context; approved FIN / HR / MNA formulas only.</span><span>Every approved domain formula is visible; no vector retrieval step.</span><span>vLLM <code>--enable-prefix-caching</code> reuses the static block.</span><span>No embedder or vector index; NOTIFY refreshes changes.</span><span><strong>Exception:</strong> Unstructured document search needs CPU ONNX + pgvector early.</span></span></span></div>
+      </div>
+      <div class="pipeline" id="pipeline" aria-label="Upload, parse, draft, dry-run, human review, publish, and refresh. Rejection returns to parsing; self-approval blocks publication.">
+        <svg class="pipeline-links" id="pipeline-links" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"></path></marker></defs></svg>
+        <button class="node" id="p2-upload" data-stage="upload" type="button" aria-pressed="false"><span class="step-no">01</span><span class="node-icon" aria-hidden="true">↑</span><strong>Upload spec</strong><span class="node-caption">Excel · DOCX · PDF</span></button>
+        <button class="node" id="p2-parse" data-stage="parse" type="button" aria-pressed="false"><span class="step-no">02</span><span class="node-icon" aria-hidden="true">≡</span><strong>Parse locally</strong><span class="node-caption">CPU worker · SHA-256</span></button>
+        <button class="node" id="p2-draft" data-stage="draft" type="button" aria-pressed="false"><span class="step-no">03</span><span class="node-icon" aria-hidden="true">✳</span><strong>Draft formula</strong><span class="node-caption">Existing T4 · guided JSON</span></button>
+        <button class="node" id="p2-gate" data-stage="gate" type="button" aria-pressed="false"><span class="step-no">04</span><span class="node-icon" aria-hidden="true">✓</span><strong>Dry-run gate</strong><span class="node-caption">Read-only · 5 rows</span></button>
+        <button class="node selected" id="p2-review" data-stage="review" type="button" aria-pressed="true"><span class="step-no">05</span><span class="node-icon" aria-hidden="true">⇄</span><strong>Human review</strong><span class="node-caption">Uploader ≠ approver</span></button>
+        <button class="node optional-node has-tooltip" id="p2-embed" data-stage="embed" type="button" aria-label="Embed metadata" aria-pressed="false" aria-describedby="embedding-node-help"><span class="step-no">OPTIONAL</span><span class="node-icon" aria-hidden="true">⋮</span><strong>Embed metadata</strong><span class="node-caption">CPU ONNX · 384-d</span><span class="info-tooltip" id="embedding-node-help" role="tooltip"><strong>≤60 KPIs/domain (~80 total): skip embeddings + pgvector.</strong><span>Approved domain formulas use ~3–4K tokens within native 32K context. Prefix caching reuses the block; NOTIFY refreshes updates.</span><span>No vector retrieval step, embedder, or vector index.</span><span><strong>Exception:</strong> Add CPU ONNX + pgvector early for unstructured document search.</span></span></button>
+        <button class="node has-tooltip" id="p2-registry" data-stage="registry" type="button" aria-label="Publish version and hybrid search" aria-pressed="false" aria-describedby="hybrid-search-help"><span class="step-no">06</span><span class="node-icon" aria-hidden="true">▤</span><strong>Publish version</strong><span class="node-caption">Registry + hybrid search ⓘ</span><span class="info-tooltip registry-tooltip" id="hybrid-search-help" role="tooltip"><strong>Optional hybrid search · same KPI row</strong><span><code>embedding · vector(384)</code>: CPU ONNX encodes ~100-token metadata for meaning + synonyms.</span><span><code>search_tsv · tsvector</code>: PostgreSQL generates lexemes + positions for codes, acronyms, and names. No model needed.</span><span><strong>MNA-002:</strong> “acquisition valuation ratio” → Target EV/EBITDA; keywords cover “deal multiple” + “EBITDA”.</span><span>Reciprocal Rank Fusion (RRF) merges ranks. Filter by APPROVED + user domain; SUPERSEDED versions drop out of results.</span><span>Strict KPI identifiers also use exact code matching.</span></span></button>
+        <button class="node" id="p2-sync" data-stage="sync" type="button" aria-pressed="false"><span class="step-no">07</span><span class="node-icon" aria-hidden="true">↻</span><strong>Refresh agent</strong><span class="node-caption">NOTIFY → catalog reload</span></button>
+      </div>
+      <div class="path-status" aria-live="polite"><span class="status-label" id="path-status">PENDING_REVIEW</span><span id="path-detail">Diff + 5 sample rows await a domain approver.</span></div>
+      <p class="step-detail" id="phase2-detail" aria-live="polite">Entra ID domain approver reviews the diff and five live sample rows; the uploader cannot approve.</p>
+    </section>
+    <footer class="phase2-footer">
+      <span>Local parsing + inference · no external document / LLM APIs</span>
+      <details><summary>Design details</summary><div class="assumptions">
+        <p>Scale-to-zero ingestion workers reuse the existing Qwen3-14B T4. This diagram illustrates the proposed workflow.</p>
+        <p>Defaults: no embeddings up to 60 KPIs/domain (~80 total); refresh the domain's cached ~3K–4K-token static prompt. Unstructured document search is the exception.</p>
+        <p>Optional for larger catalogs or document search: embed only a ~100-token metadata card (code, name, aliases, formula, view columns), never sample rows. BAAI/bge-small-en-v1.5 on CPU costs an estimated $10/month.</p>
+        <p>Store vector(384) on the registry row, with pgvector HNSW + tsvector GIN. Commit the row, view, supersession, optional vector, and catalog notification atomically.</p>
+        <p><strong>Why both?</strong> <code>embedding</code> holds 384 floats from BGE-small CPU ONNX, capturing meaning and synonyms. <code>search_tsv</code> holds PostgreSQL-normalized words and positions, covering codes (FIN-004, HR-011), acronyms (EBITDA, COGS, ARR), and view names. Vectors can miss identifiers; keywords can miss paraphrases such as “hiring conversion”. Strict codes also use exact <code>kpi_code</code> matching.</p>
+        <p><strong>Example · MNA-002:</strong> Target EV/EBITDA · alias: deal multiple · formula: <code>ev_inr / ebitda_inr</code>. A semantic query such as “acquisition valuation ratio” can match even without shared words.</p>
+        <p><code>embedding: [-0.0214, 0.0841, -0.0052, 0.1193, …]</code> — 384 floats total. <code>search_tsv: 'deal':5 'ebitda':4 'ev':3 'mna-002':1 'multipl':6 'target':2</code>. These are illustrative values; actual lexemes and positions depend on the text-search configuration.</p>
+        <p><strong>One PostgreSQL query:</strong> RRF combines semantic and keyword ranks with <code>WHERE status = 'APPROVED' AND domain = :user_domain</code>. When a version becomes SUPERSEDED, its stored vector stays with the history row but is excluded from retrieval.</p>
+        <p>FIN / HR / MNA domains stay isolated. Drafts: PENDING_REVIEW → APPROVED or REJECTED. Registry: APPROVED → SUPERSEDED or DEPRECATED.</p>
+        <p><a href="phase2.sql">Governance table definitions ↗</a></p>
+      </div></details>
+    </footer>
+    <noscript>Enable JavaScript to select stages and explore review paths.</noscript>
+  </main>
+</body>
+</html>

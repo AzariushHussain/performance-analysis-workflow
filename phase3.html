@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore the Phase 3 live KPI query path, guardrails, deterministic calculations, and India audit design.">
+  <title>Phase 3 · Live KPI queries</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="phase3.js" defer></script>
+  <script src="tooltips.js" defer></script>
+</head>
+<body>
+  <main>
+    <nav class="phase-nav" aria-label="Workflow phases"><a href="index.html">01 · Model & cost</a><a href="phase2.html">02 · KPI ingestion</a><a href="phase3.html" aria-current="page">03 · Live queries</a><a href="phase4.html">04 · Quality gates</a></nav>
+    <header>
+      <div><p class="eyebrow">PERFORMANCE ANALYSIS / PHASE 03</p><h1>Query safely.<br><span>Verify every number.</span></h1></div>
+      <div class="region"><span class="dot"></span> Central India <span class="target">Private VNet · target</span></div>
+    </header>
+    <section class="architecture" aria-labelledby="query-title">
+      <div class="section-heading"><h2 id="query-title">Live KPI query engine</h2><span class="hint">Interactive illustration</span></div>
+      <p class="hint"><strong>3 guardrails</strong> · Input → SQL → Output · self-hosted in India</p>
+      <div class="pipeline-controls">
+        <label for="query-domain">Domain <select id="query-domain"><option>FIN</option><option>HR</option><option>MNA</option></select></label>
+        <label for="query-scenario">Path <select id="query-scenario"><option value="verified">Grounded summary · pass</option><option value="retry">Hallucination caught · retry passes</option><option value="output-blocked">Second failure · table only</option><option value="input-blocked">Injection blocked</option><option value="sql-blocked">Repeated SQL / domain denial</option></select></label>
+        <label><input type="checkbox" id="query-retrieval"> Hybrid retrieval</label>
+      </div>
+      <div class="query-diagram" id="query-diagram">
+        <svg class="pipeline-links" id="query-links" aria-hidden="true"><defs><marker id="query-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"></path></marker></defs></svg>
+        <div class="query-grid" id="query-grid" role="group" aria-label="Private access, input safety, domain catalog, T4 hosting, SQL safety, approved PostgreSQL views, short summary, FastAPI number check, and response."></div>
+        <div class="audit-heading"><h2>Microsoft logs + traces</h2><span class="hint">Presidio → OTel → Azure · centralindia</span></div>
+        <div class="audit-grid" id="audit-grid" role="group" aria-label="Input, SQL, and output events pass through Presidio before OTel capture. Application Insights and linked Log Analytics stay in centralindia, with WORM archival and Sentinel alerts. Phoenix is an optional future branch, disabled by default."></div>
+      </div>
+      <div class="path-status" aria-live="polite"><span class="status-label" id="query-status">VERIFIED</span><span id="query-summary">FIN · cached domain formulas · grounded answer returned.</span></div>
+      <p class="step-detail" id="query-detail" aria-live="polite">SQL rows go straight to the UI. FastAPI verifies only the Qwen narrative; no DataFrame sandbox required.</p>
+    </section>
+    <section class="verifier-lab" id="verifier-lab" aria-labelledby="verifier-title">
+      <div class="section-heading"><h2 id="verifier-title">Numeric verifier</h2><span class="hint">FastAPI CPU · ~5 ms target · zero GPU</span></div>
+      <div class="verifier-response">
+        <div>
+          <h3><code>verified_table</code></h3><p class="hint">Untouched PostgreSQL rows · shown first · illustrative FIN data, 2026</p>
+          <table class="sql-table"><thead><tr><th scope="col">Unit</th><th scope="col">Revenue (₹ Cr)</th><th scope="col">Margin (%)</th></tr></thead><tbody><tr><th scope="row">Consumer</th><td>42.0</td><td>68.4</td></tr><tr><th scope="row">Enterprise</th><td>18.5</td><td>61.2</td></tr></tbody></table>
+        </div>
+        <div class="narrative-example">
+          <h3><code>narrative_summary</code></h3><p class="hint" id="draft-label">Qwen summary · delivered</p><p class="summary-text" id="summary-draft"></p>
+          <div id="summary-retry" hidden><p class="retry-feedback" id="retry-feedback"></p><p class="hint" id="retry-label">One constrained retry</p><p class="summary-text" id="summary-rewrite"></p></div>
+          <p class="withheld-banner" id="withheld-banner" hidden>Summary withheld by numeric verifier — showing verified PostgreSQL data.</p>
+        </div>
+      </div>
+      <div class="verifier-checks" role="group" aria-label="Four deterministic verification steps; hover or focus for details">
+        <button class="verifier-check has-tooltip" type="button" aria-describedby="check-allowed-help"><strong>1 · Allowed set</strong><span id="allowed-values">68.4 · 42 · 61.2 · 18.5 · 60.5 · 7.2 · 2 · 2026</span><span class="info-tooltip registry-tooltip" role="tooltip" id="check-allowed-help">SQL numeric cells plus safe, named derivations: revenue sum 60.5, margin spread 7.2 pp, two rows, and 2026 from the example prompt. Min/max already occur in these rows; never sum unrelated columns.</span></button>
+        <button class="verifier-check has-tooltip" type="button" aria-describedby="check-normalize-help"><strong>2 · Normalize</strong><span>₹ · commas · % · pp</span><span class="info-tooltip" role="tooltip" id="check-normalize-help">Extract numeric tokens and normalize formatting. ₹42.0 Cr → 42.0; 68.4% → 68.4; 7.2 pp → 7.2. The bounded example uses ±0.05 tolerance for measures and exact matching for row count / year.</span></button>
+        <button class="verifier-check has-tooltip" type="button" aria-describedby="check-match-help"><strong>3 · Cross-check</strong><span id="number-match-count">All figures grounded</span><span class="info-tooltip" role="tooltip" id="check-match-help">Every extracted prose number must match the SQL-derived allowed set. Unknown values are sent back once as an exact diff. A second failure suppresses the narrative, while the SQL table remains available.</span></button>
+        <button class="verifier-check has-tooltip" type="button" aria-describedby="check-policy-help"><strong>4 · Policy sweep</strong><span>Presidio + domain columns</span><span class="info-tooltip" role="tooltip" id="check-policy-help">The deployment runs self-hosted Presidio and domain-column authorization to redact or block out-of-scope HR PII and M&amp;A codenames. Policy scanning is illustrated here, not executed in the browser.</span></button>
+      </div>
+      <p class="verifier-result" id="verifier-result" aria-live="polite"></p>
+      <details class="audit-preview"><summary>Example audit event</summary><pre id="verifier-audit"></pre></details>
+    </section>
+    <footer class="phase2-footer">
+      <span>Microsoft-native telemetry · centralindia · no external SaaS tracing</span>
+      <details><summary>Design details</summary><div class="assumptions">
+        <p>This is a local architecture illustration. Services, guardrails, and audit exports are deployment requirements, not running integrations.</p>
+        <p><strong>Hosting:</strong> Qwen3-14B INT4/AWQ runs through vLLM on Azure Container Apps Serverless T4, with native 32K context and no YaRN. Idle compute scales to $0; no external LLM APIs are used.</p>
+        <p><strong>Context:</strong> At ≤60 KPIs per domain (~80 total), cache all authorized domain formulas in VRAM using vLLM prefix caching and a per-role <code>cache_salt</code>. Above that or for document search: CPU BGE-small ONNX + pgvector HNSW / tsvector GIN, RRF-ranked top 5–8 approved metadata cards.</p>
+        <p><strong>Input guardrail:</strong> Microsoft Presidio masks sensitive names, PAN/Aadhaar, salaries, and M&amp;A deal codenames; Llama Guard 3 blocks detected prompt injections before Qwen receives the query. Both run inside the private Azure India VNet. Custom entity recognition and detection need domain evaluation.</p>
+        <p><strong>SQL guardrail:</strong> sqlglot checks SELECT-only SQL, mandatory row limits, domain tables, and timeouts before execution. A read-only PostgreSQL role plus Row-Level Security enforces access to approved fin / hr / mna views. The LLM cannot write to production.</p>
+        <p><strong>Response order:</strong> Always render untouched PostgreSQL rows as <code>verified_table</code> directly above the short <code>narrative_summary</code>. The model never retypes the table; failed summary checks leave the table visible.</p>
+        <p><strong>Output guardrail:</strong> FastAPI runs a deterministic Python number check against SQL results and a PII/MNPI sweep on the summary. Retry once, then withhold a failing summary while keeping the untouched SQL table. Verification is self-hosted in India, needs no GPU or DataFrame sandbox, and targets ~5 ms (not measured here).</p>
+        <p><strong>Four steps:</strong> Build the SQL-derived allowed numeric set (including approved sums, min/max, deltas, row count and prompt dates); extract and normalize prose numbers; cross-check every number with rounding tolerance; run self-hosted Presidio plus domain-column policy checks.</p>
+        <p><strong>One retry, then fail closed:</strong> Send the precise unsupported-number diff to Qwen once. If the retry fails, omit <code>narrative_summary</code>, preserve <code>verified_table</code>, display the withholding banner, and log <code>numeric_grounding_verified: false</code> to centralindia Log Analytics.</p>
+        <p><strong>Example scope:</strong> This browser demo checks number membership for a fixed SQL fixture. Production must also preserve column, unit, entity, period and derivation provenance; equal numbers alone do not prove a claim correct. No live model, SQL, Presidio, or policy service is invoked.</p>
+        <p><strong>Optional DataFrame tools:</strong> Audited pandas / polars analytics may be used when needed, but this SQL-only query and verification path bypasses them.</p>
+        <p><strong>Privacy before capture:</strong> Presidio masks HR PII (including salaries, PAN/Aadhaar and names) and M&amp;A deal codenames before prompt content or spans enter telemetry. Drop content if masking fails; disable raw prompt/body capture in automatic instrumentation.</p>
+        <p><strong>Trace once:</strong> Instrument FastAPI and LangGraph once with vendor-neutral OTel GenAI spans. Export directly to Azure Monitor Application Insights and its linked Log Analytics workspace, both pinned to centralindia. Use Azure private ingestion and regional endpoints; prohibit cross-region or external SaaS routing.</p>
+        <p><strong>Immutable audit:</strong> Archive masked audit JSON to retention-locked WORM Blob Storage in centralindia, with India-only disaster recovery. Purview governs retention; validate supported replication placement before deployment.</p>
+        <p><strong>Alerts:</strong> Microsoft Sentinel on the centralindia workspace alerts on AST denials, cross-domain probes, and unusual bulk exports. This illustration represents the intended event flow, not live instrumentation or alerting.</p>
+        <p><strong>Tracing exclusions:</strong> LangSmith Cloud is excluded by the centralindia-only, zero-external-egress policy. LangSmith Self-Hosted is skipped to avoid Enterprise licensing and extra Kubernetes / datastore operations. AKS is a deployment option; current LangSmith versions can use SmithDB instead of ClickHouse.</p>
+        <p><strong>Future only:</strong> A self-hosted Phoenix container in centralindia can use existing PostgreSQL for deeper LangGraph trace comparisons. Keep OTel exporter routing configurable so attaching Phoenix changes routing configuration, not application instrumentation. Validate span compatibility, disable outbound analytics and external resources, and keep this branch off by default.</p>
+        <p><a href="phase3-trace.json">Example audit trace ↗</a></p>
+      </div></details>
+    </footer>
+    <noscript>Enable JavaScript to explore the query path and audit trail.</noscript>
+  </main>
+</body>
+</html>

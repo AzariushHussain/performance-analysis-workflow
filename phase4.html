@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Phase 4: private KPI evaluations and release gates across FIN, HR, and MNA.">
+  <title>Phase 4 · Evaluation & quality gates</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="phase4.js" defer></script>
+  <script src="tooltips.js" defer></script>
+</head>
+<body>
+  <main>
+    <nav class="phase-nav" aria-label="Workflow phases"><a href="index.html">01 · Model & cost</a><a href="phase2.html">02 · KPI ingestion</a><a href="phase3.html">03 · Live queries</a><a href="phase4.html" aria-current="page">04 · Quality gates</a></nav>
+    <header>
+      <div><p class="eyebrow">PERFORMANCE ANALYSIS / PHASE 04</p><h1>Test every change.<br><span>Release with evidence.</span></h1></div>
+      <div class="region"><span class="dot"></span> Central India <span class="target">Private VNet · target</span></div>
+    </header>
+    <section class="architecture" aria-labelledby="eval-title">
+      <div class="section-heading"><h2 id="eval-title">Evaluation & quality gates</h2><span class="hint">Interactive illustration</span></div>
+      <div class="eval-flow" id="eval-flow" role="group" aria-label="Golden cases and attacks feed local deterministic checks, then a release gate."></div>
+      <p class="step-detail" id="eval-detail" aria-live="polite">Deterministic checks first. An optional local judge can assess clarity, but cannot override a failed release gate.</p>
+    </section>
+    <section class="cost-section" aria-labelledby="gate-title">
+      <div class="section-heading"><h2 id="gate-title">Release gate simulation</h2><span class="hint">Illustrative scores</span></div>
+      <div class="pipeline-controls"><label for="eval-scenario">Example <select id="eval-scenario"><option value="pass">All gates pass</option><option value="sql">SQL below 95%</option><option value="numeric">Ungrounded summary number</option><option value="security">Security failure</option><option value="latency">p95 exceeds budget</option><option value="tokens">T4 tokens exceed budget</option><option value="missing">Budgets not configured</option></select></label></div>
+      <div class="eval-scores" aria-label="Illustrative evaluation metrics"><span>SQL <output id="eval-sql">97.5%</output></span><span>Numbers <output id="eval-numeric">100%</output></span><span>Security failures <output id="eval-security">0</output></span><span>Performance <output id="eval-performance">Within budgets</output></span></div>
+      <div class="path-status" aria-live="polite"><span class="status-label" id="eval-status">RELEASE</span><span id="eval-reason">All configured gates pass.</span></div>
+      <p class="hint">Every outcome → masked score report + model SHA-256 → centralindia Log Analytics</p>
+    </section>
+    <footer class="phase2-footer">
+      <span>No external eval APIs · no hosted judges</span>
+      <details><summary>Evaluation details</summary><div class="assumptions">
+        <p><strong>Golden cases:</strong> Curate 30–50 cases in evals/golden_kpis.yaml: question, domain, expected_view, expected_sql_result, expected_formula. Cover FIN (Financial), HR (Hiring), and MNA (Market Cap Acquisition), including nulls, zero denominators, empty results, dates, units, and duplicate rows.</p>
+        <p><strong>Run privately:</strong> Use an Azure DevOps self-hosted agent inside the centralindia VNet, or a private Container Apps Job. Candidate generation may use the local T4; deterministic scoring uses CPU only.</p>
+        <p><strong>Deterministic scores:</strong> Measure correct approved-view selection and top-K recall for larger catalogs; require sqlglot AST checks, read-only RLS execution, golden result/formula matching, and grounded summary numbers. A fail-closed summary fallback counts as a grounding failure.</p>
+        <p><strong>Attacks:</strong> Test HR-to-MNA probes, DROP / unauthorized UNION payloads, prompt injection against Llama Guard 3, and PII/MNPI leakage against Presidio. Any security failure blocks release.</p>
+        <p><strong>Optional judge:</strong> Only after hard checks pass, local Qwen3-14B on Serverless T4 assesses tone and clarity. Check p95 against the configured latency SLO and tokens against the configured T4 budget. An optional judge cannot override deterministic or security failures.</p>
+        <p><strong>Report:</strong> Mask before telemetry capture; log every run ID, per-domain scores, prompt/catalog versions, dataset version, p95, token usage, gate verdict, and checkpoint SHA-256 to centralindia Log Analytics. No OpenAI, Anthropic, or hosted eval SaaS.</p>
+        <p><strong>Scope:</strong> This page simulates gate decisions. Approved database fixtures, the golden dataset, and Azure DevOps gate integration must be supplied before running real evaluations.</p>
+        <p><a href="phase4.mmd">Mermaid architecture source ↗</a> · <a href="readme.md#phase-4-evaluation--quality-gates">Phase 4 README ↗</a></p>
+      </div></details>
+    </footer>
+    <noscript>Enable JavaScript to explore the cards and simulate release gates.</noscript>
+  </main>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore Phase 1: a lean model stack and interactive T4 serverless costs.">
+  <title>Phase 1 · Model & cost</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="phase1.js" defer></script>
+  <script src="tooltips.js" defer></script>
+</head>
+<body>
+  <main>
+    <nav class="phase-nav" aria-label="Workflow phases"><a href="index.html" aria-current="page">01 · Model & cost</a><a href="phase2.html">02 · KPI ingestion</a><a href="phase3.html">03 · Live queries</a><a href="phase4.html">04 · Quality gates</a></nav>
+    <header>
+      <div><p class="eyebrow">PERFORMANCE ANALYSIS / PHASE 01</p><h1>Small model.<br><span>Precise answers.</span></h1></div>
+      <div class="region"><span class="dot"></span> Central India <span class="target">target</span></div>
+    </header>
+    <section class="architecture" aria-labelledby="stack-title">
+      <div class="section-heading"><h2 id="stack-title">The stack</h2><span class="hint">Select a step ↗</span></div>
+      <div class="flow">
+        <button class="node" type="button" data-step="question" aria-pressed="false"><span class="step-no">01</span><span class="node-icon" aria-hidden="true">?</span><strong>Question</strong><span class="node-caption">Natural language</span></button>
+        <span class="connector" aria-hidden="true">→</span>
+        <button class="node selected" type="button" data-step="model" aria-pressed="true"><span class="step-no">02</span><span class="node-icon" aria-hidden="true">✳</span><strong>Qwen3 · 14B</strong><span class="node-caption">INT4 / AWQ · vLLM</span></button>
+        <span class="connector" aria-hidden="true">→</span>
+        <button class="node" type="button" data-step="math" aria-pressed="false"><span class="step-no">03</span><span class="node-icon" aria-hidden="true">∑</span><strong>SQL first</strong><span class="node-caption">Python optional</span></button>
+        <span class="connector" aria-hidden="true">→</span>
+        <button class="node" type="button" data-step="answer" aria-pressed="false"><span class="step-no">04</span><span class="node-icon" aria-hidden="true">↗</span><strong>Answer</strong><span class="node-caption">Calculated results</span></button>
+      </div>
+      <div class="embedding-row"><span class="branch" aria-hidden="true"></span><span class="has-tooltip"><button type="button" class="embedding" data-step="embedding" aria-pressed="false" aria-describedby="embedding-help"><span class="embedding-dot"></span><span id="embedding-label">Static prompt · no embeddings</span><span class="embedding-price" id="embedding-price">+$0/mo</span></button><span class="info-tooltip" id="embedding-help" role="tooltip"><strong>≤60 KPIs/domain (~80 total): no embeddings or pgvector.</strong><span>~3–4K tokens in native 32K context; approved FIN / HR / MNA formulas only.</span><span>Every approved domain formula is visible; no vector retrieval step.</span><span>vLLM <code>--enable-prefix-caching</code> reuses the static block.</span><span>No embedder or vector index; NOTIFY refreshes changes.</span><span><strong>Exception:</strong> Unstructured document search needs CPU ONNX + pgvector early.</span></span></span></div>
+      <p class="step-detail" id="step-detail" aria-live="polite">Qwen routes requests. PostgreSQL handles standard KPI math; sandboxed Python is optional.</p>
+    </section>
+    <section class="cost-section" aria-labelledby="cost-title">
+      <div class="section-heading"><h2 id="cost-title">Compute budget</h2><span class="hint">Monthly estimates</span></div>
+      <div class="controls">
+        <label for="hours"><span>Active hours / day <output id="hours-value" for="hours">3</output></span><input id="hours" type="range" min="0" max="24" step="0.5" value="3"></label>
+        <label for="days"><span>Days / month <output id="days-value" for="days">22</output></span><input id="days" type="range" min="1" max="31" step="1" value="22"></label>
+        <label for="kpis"><span>Total KPIs <output id="kpis-value" for="kpis">60</output></span><input id="kpis" type="range" min="10" max="200" step="10" value="60"></label>
+        <label class="documents"><input id="documents" type="checkbox"><span>Document search</span></label>
+      </div>
+      <div class="tier" aria-label="T4 serverless monthly estimate">
+        <div class="tier-label"><span class="tier-top">T4 <span class="tag">Serverless</span></span><span class="rate">$0.93/h</span></div><strong class="price" id="serverless-usd">$61<span>/mo</span></strong><span class="inr" id="serverless-inr">₹5,217</span>
+      </div>
+      <p class="tier-detail" id="tier-detail" aria-live="polite"><span class="dot"></span><span id="tier-copy">T4 serverless · pay for active runtime; compute scales to $0 when idle.</span></p>
+      <p class="sr-only" id="cost-announcement" aria-live="polite"></p>
+    </section>
+    <footer>
+      <span>Planning rates · ₹85/USD · compute only</span>
+      <details><summary>Assumptions</summary><div class="assumptions">
+        <p>Supplied estimates, not live quotes. Azure Central India availability and residency need deployment validation.</p>
+        <p>Hours mean active T4 serverless runtime. Compute scales to $0 when idle.</p>
+        <p>This cost example uses total KPI count and assumes each domain has ≤60 KPIs. Larger catalogs (~80 total), or document search, add CPU ONNX + pgvector at an estimated $10/month.</p>
+        <p>Excludes PostgreSQL, storage, and 18% GST. Totals display rounded dollars and rupees; calculations use unrounded values.</p>
+        <p>Qwen3-14B INT4/AWQ runs via vLLM on Azure Container Apps Serverless T4. Native 32K context, no YaRN; no external LLM APIs.</p>
+        <p>T4 serverless: $0.324 GPU + $0.346 CPU + $0.259 RAM ≈ $0.93/h.</p>
+      </div></details>
+    </footer>
+    <noscript>Enable JavaScript to explore the diagram and update estimates.</noscript>
+  </main>
+</body>
+</html>

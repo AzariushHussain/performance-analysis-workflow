@@ -1,0 +1,12 @@
+flowchart LR
+  subgraph INDIA["Azure Central India · private VNet · no external eval APIs"]
+    G["Golden KPI dataset<br/>evals/golden_kpis.yaml<br/>30–50 FIN / HR / MNA cases"] --> R["CI/CD eval runner<br/>Azure DevOps self-hosted agent<br/>or Container Apps Job"]
+    A["Red-team suite<br/>RBAC · SQL / prompt injection<br/>PII / MNPI leakage"] --> R
+    R --> D["Deterministic checks · CPU only<br/>View / retrieval · SQL / RLS<br/>Golden results · all summary numbers"]
+    D --> S["Security checks<br/>sqlglot · Llama Guard 3 · Presidio"]
+    S --> C{"Hard checks pass?"}
+    C -->|Yes| J["Optional local Qwen3-14B judge<br/>Serverless T4 · tone / clarity<br/>p95 latency + token budgets"]
+    C -->|No| Q["Azure DevOps release gate<br/>SQL ≥95% · grounding 100%<br/>zero security failures · budgets met"]
+    J --> Q
+    Q -->|"Every run · mask before logging"| L["Log Analytics · centralindia<br/>Scores · model SHA-256<br/>Release / block verdict"]
+  end
