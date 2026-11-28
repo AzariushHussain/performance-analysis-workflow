@@ -1,6 +1,6 @@
 ﻿# Phase 1 · Model selection & cost
 
-[GitHub Pages URL (publication pending)](https://azariushhussain.github.io/performance-analysis-workflow/)
+[Live architecture diagrams](https://azariushhussain.github.io/performance-analysis-workflow/)
 
 [Open the interactive diagram](index.html) in a browser.
 
