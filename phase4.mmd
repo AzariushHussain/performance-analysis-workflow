@@ -1,12 +1,30 @@
 flowchart LR
-  subgraph INDIA["Azure Central India · private VNet · no external eval APIs"]
-    G["Golden KPI dataset<br/>evals/golden_kpis.yaml<br/>30–50 FIN / HR / MNA cases"] --> R["CI/CD eval runner<br/>Azure DevOps self-hosted agent<br/>or Container Apps Job"]
-    A["Red-team suite<br/>RBAC · SQL / prompt injection<br/>PII / MNPI leakage"] --> R
-    R --> D["Deterministic checks · CPU only<br/>View / retrieval · SQL / RLS<br/>Golden results · all summary numbers"]
-    D --> S["Security checks<br/>sqlglot · Llama Guard 3 · Presidio"]
-    S --> C{"Hard checks pass?"}
-    C -->|Yes| J["Optional local Qwen3-14B judge<br/>Serverless T4 · tone / clarity<br/>p95 latency + token budgets"]
-    C -->|No| Q["Azure DevOps release gate<br/>SQL ≥95% · grounding 100%<br/>zero security failures · budgets met"]
-    J --> Q
-    Q -->|"Every run · mask before logging"| L["Log Analytics · centralindia<br/>Scores · model SHA-256<br/>Release / block verdict"]
+  subgraph INDIA["centralindia · private VNet · no external eval endpoints"]
+    CHANGE["Prompt · KPI schema<br/>guardrail · checkpoint change"] --> RUN
+    GOLD["Versioned golden_kpis.yaml<br/>30–50 FIN / HR / MNA cases<br/>views · rows · formulas · tool calls"] --> RUN
+    RED["Red-team inputs<br/>cross-domain probes · DROP / UNION<br/>prompt injection · PII / MNPI"] --> RUN
+    RUN["Azure DevOps self-hosted agent<br/>or Container Apps Job"] --> PY
+    subgraph L1["Layer 1 · pytest · ~80% coverage · CPU assertions"]
+      PY["Deterministic harness"] --> SQL["Exact view / recall@K<br/>sqlglot AST · read-only RLS<br/>golden rows + formulas"]
+      PY --> NUM["Numeric verifier<br/>all summary numbers grounded<br/>fail-closed fallback = failed case"]
+      PY --> SEC["Adversarial assertions<br/>RBAC · SQL / prompt injection<br/>Presidio · Llama Guard 3"]
+      SQL --> HARD
+      NUM --> HARD
+      SEC --> HARD
+      HARD{"SQL ≥95% · numbers 100%<br/>zero security failures?"}
+    end
+    HARD -->|No| BLOCK["BLOCK deployment<br/>or prompt / model upgrade"]
+    HARD -->|Yes| DE
+    subgraph L2["Layer 2 · DeepEval · ~20% coverage · private T4"]
+      DE["Custom DeepEvalBaseLLM<br/>internal vLLM only<br/>Qwen3-14B-AWQ"] --> SCORES["Faithfulness · answer relevancy<br/>expected tool / filter / DF arguments<br/>tool comparison can stay deterministic"]
+    end
+    DE -->|"Judge error / missing score"| BLOCK
+    SCORES --> GATE{"Faithfulness ≥0.90<br/>p95 + token budgets met?"}
+    GATE -->|No| BLOCK
+    GATE -->|Yes| PASS["PASS · release candidate"]
+    PASS --> STORE
+    BLOCK --> STORE
+    STORE["Mask before capture · report every run<br/>Log Analytics · centralindia<br/>scores · p95 · tokens · model SHA-256<br/>optional self-hosted Phoenix / Langfuse"]
+    STORE --> UPGRADE["Trend-based upgrade review<br/>recall drop: tune hybrid weights<br/>SQL / tools persist below 90%: local LoRA<br/>T4 capacity limits: benchmark A100"]
+    UPGRADE -->|"Verified traces / new candidate · rerun all gates"| RUN
   end

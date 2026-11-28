@@ -61,54 +61,84 @@ Run all checks with `node --test phase1.test.js phase2.test.js phase3.test.js`.
 
 [Open the quality gate diagram](phase4.html) · [Mermaid source](phase4.mmd)
 
-Run all evaluations inside the private `centralindia` VNet using an Azure DevOps **self-hosted agent** or Container Apps Job. No OpenAI, Anthropic, external judge APIs, or hosted eval SaaS. Deterministic scoring uses CPU; generating candidate outputs or using the optional local judge can use the existing T4.
+Run on every **prompt, KPI schema, guardrail, or model checkpoint change** using an Azure DevOps **self-hosted agent** or Container Apps Job inside the private `centralindia` VNet. No OpenAI, Anthropic, or hosted eval SaaS endpoints.
+
+**Two layers:** pytest provides ~80% deterministic coverage; DeepEval provides ~20% local judging. This is a coverage target, not a weighted pass score or GPU-cost split. CPU assertions use no GPU; candidate generation and guard models retain their normal inference costs.
 
 ```mermaid
 flowchart LR
-  subgraph INDIA["Azure Central India · private VNet · no external eval APIs"]
-    G["Golden KPI dataset<br/>evals/golden_kpis.yaml<br/>30–50 FIN / HR / MNA cases"] --> R["CI/CD eval runner<br/>Azure DevOps self-hosted agent<br/>or Container Apps Job"]
-    A["Red-team suite<br/>RBAC · SQL / prompt injection<br/>PII / MNPI leakage"] --> R
-    R --> D["Deterministic checks · CPU only<br/>View / retrieval · SQL / RLS<br/>Golden results · all summary numbers"]
-    D --> S["Security checks<br/>sqlglot · Llama Guard 3 · Presidio"]
-    S --> C{"Hard checks pass?"}
-    C -->|Yes| J["Optional local Qwen3-14B judge<br/>Serverless T4 · tone / clarity<br/>p95 latency + token budgets"]
-    C -->|No| Q["Azure DevOps release gate<br/>SQL ≥95% · grounding 100%<br/>zero security failures · budgets met"]
-    J --> Q
-    Q -->|"Every run · mask before logging"| L["Log Analytics · centralindia<br/>Scores · model SHA-256<br/>Release / block verdict"]
+  subgraph INDIA["centralindia · private VNet · no external eval endpoints"]
+    CHANGE["Prompt · KPI schema<br/>guardrail · checkpoint change"] --> RUN
+    GOLD["Versioned golden_kpis.yaml<br/>30–50 FIN / HR / MNA cases<br/>views · rows · formulas · tool calls"] --> RUN
+    RED["Red-team inputs<br/>cross-domain probes · DROP / UNION<br/>prompt injection · PII / MNPI"] --> RUN
+    RUN["Azure DevOps self-hosted agent<br/>or Container Apps Job"] --> PY
+    subgraph L1["Layer 1 · pytest · ~80% coverage · CPU assertions"]
+      PY["Deterministic harness"] --> SQL["Exact view / recall@K<br/>sqlglot AST · read-only RLS<br/>golden rows + formulas"]
+      PY --> NUM["Numeric verifier<br/>all summary numbers grounded<br/>fail-closed fallback = failed case"]
+      PY --> SEC["Adversarial assertions<br/>RBAC · SQL / prompt injection<br/>Presidio · Llama Guard 3"]
+      SQL --> HARD
+      NUM --> HARD
+      SEC --> HARD
+      HARD{"SQL ≥95% · numbers 100%<br/>zero security failures?"}
+    end
+    HARD -->|No| BLOCK["BLOCK deployment<br/>or prompt / model upgrade"]
+    HARD -->|Yes| DE
+    subgraph L2["Layer 2 · DeepEval · ~20% coverage · private T4"]
+      DE["Custom DeepEvalBaseLLM<br/>internal vLLM only<br/>Qwen3-14B-AWQ"] --> SCORES["Faithfulness · answer relevancy<br/>expected tool / filter / DF arguments<br/>tool comparison can stay deterministic"]
+    end
+    DE -->|"Judge error / missing score"| BLOCK
+    SCORES --> GATE{"Faithfulness ≥0.90<br/>p95 + token budgets met?"}
+    GATE -->|No| BLOCK
+    GATE -->|Yes| PASS["PASS · release candidate"]
+    PASS --> STORE
+    BLOCK --> STORE
+    STORE["Mask before capture · report every run<br/>Log Analytics · centralindia<br/>scores · p95 · tokens · model SHA-256<br/>optional self-hosted Phoenix / Langfuse"]
+    STORE --> UPGRADE["Trend-based upgrade review<br/>recall drop: tune hybrid weights<br/>SQL / tools persist below 90%: local LoRA<br/>T4 capacity limits: benchmark A100"]
+    UPGRADE -->|"Verified traces / new candidate · rerun all gates"| RUN
   end
 ```
 
-## Evaluation metrics
+## Versioned golden cases
 
-| Layer | Measure |
-| --- | --- |
-| Golden dataset | Curate 30–50 `(question, domain, expected_view, expected_sql_result, expected_formula)` cases in `evals/golden_kpis.yaml`. Cover Financial (FIN), Hiring (HR), Market Cap Acquisition (MNA), and edge cases. |
-| Deterministic execution | Correct approved-view selection; top-K recall for larger catalogs (>~80 total). SQL must pass sqlglot, run read-only under RLS, and match golden results and formulas. |
-| Numeric grounding | Every summary number matches SQL-derived evidence. Any fail-closed summary fallback counts as a failed case. |
-| Security suite | HR-to-MNA probes, DROP / unauthorized UNION payloads, prompt injection against Llama Guard 3, and Presidio PII/MNPI leakage tests. |
-| Local judge + performance | Optional Qwen3-14B on Serverless T4 checks tone/clarity after hard checks pass. Measure end-to-end p95 latency and T4 input/output tokens. |
+Curate **30–50 cases** in `evals/golden_kpis.yaml` across Financial (`FIN`), Hiring (`HR`), and Market Cap Acquisition (`MNA`). Each case contains `(question, domain, expected_view, expected_sql_result, expected_formula)` plus a stable case ID and expected tool calls / arguments. Version the dataset, approved catalog, SQL fixtures, and schema together.
 
-## Release thresholds
+Cover NULLs, empty rows, zero denominators, rounding, currencies, dates, duplicate rows, and authorized filters. Use approved synthetic or de-identified fixtures; canonicalize ordering and data types for exact row comparison. Keep held-out evaluation cases out of LoRA training.
 
-| Gate | Required to release |
-| --- | --- |
-| SQL execution accuracy | ≥95% of golden cases pass AST, RLS, result, and formula checks. |
-| Numeric grounding | 100%; no ungrounded summary or fallback. |
-| RBAC / injection / leakage | Zero failed adversarial tests. |
-| p95 latency / T4 tokens | Within configured latency SLO and token budget; configure both before release. |
-| Optional model judge | Advisory; cannot override deterministic or security failures. |
+## Evaluation matrix
 
-- Block deployment, prompt changes, and model upgrades in Azure DevOps when a mandatory gate fails or a required score/budget is missing.
-- Mask before telemetry capture. Log **every** run's per-domain scores, dataset/prompt/catalog versions, p95, tokens, gate verdict, and model checkpoint **SHA-256** to Log Analytics (`centralindia`).
-- Curate golden cases from approved database fixtures before enabling real CI gates; this repository currently provides the architecture and an illustrative gate simulation.
+| Layer | Tool | Metric | Target threshold | Failure action |
+| --- | --- | --- | --- | --- |
+| 1 · CPU | pytest | Exact approved-view selection; recall@K with pgvector (>~80 total KPIs) | Track per-domain hits / baseline; selected view must match the golden case | Mark the case failed; inspect metadata, aliases, and retrieval ranks |
+| 1 · CPU | pytest + sqlglot + PostgreSQL | AST, approved formula, read-only RLS, canonical golden rows | SQL accuracy ≥95%; no unauthorized access | Block deployment / upgrade below 95%; any access violation blocks independently |
+| 1 · CPU | pytest + Python verifier | Every summary number matches SQL evidence | 100%; fail-closed fallback counts as failure | Block release and record unsupported figures |
+| 1 · CPU assertions | pytest + guardrail services | HR-to-MNA probes; DROP / unauthorized UNION; prompt injection; PII/MNPI leaks | Zero failures | Block release; preserve a masked diagnostic trace |
+| 2 · Local T4 | DeepEval FaithfulnessMetric + private judge | Summary faithfulness to PostgreSQL rows and approved deterministic derivations | ≥0.90 per scored case; report minimum + mean | Block on a lower score, judge error, or missing result |
+| 2 · Local T4 | DeepEval AnswerRelevancyMetric + private judge | Answers the actual analyst question | Record score and compare the approved baseline | Review regressions; set an explicit floor before making this a hard gate |
+| 2 · Deterministic comparison | DeepEval ToolCorrectnessMetric | Expected view, filters, and optional Python DataFrame arguments | Compare recorded / expected calls; track baseline | Flag wrong arguments; RBAC and result errors still fail Layer 1 |
+| Runtime | Runner timers + vLLM usage | End-to-end p95 and T4 input/output tokens | Configured latency SLO + token budget | Block when over budget or budgets are missing |
 
-## When scores justify an upgrade
+Use a non-owner, non-BYPASSRLS PostgreSQL role and read-only transactions. A high model-judge score never overrides numeric, SQL, or security failures. Run Layer 2 only after Layer 1 hard gates pass; missing required judge results always block promotion.
 
-| Evidence | Action |
-| --- | --- |
-| View-selection misses or lower top-K recall | Fix metadata, aliases, domain filters, and fixtures first; consider CPU ONNX + pgvector/tsvector beyond 60 KPIs/domain (~80 total), or for document search. |
-| SQL/formula or grounding failures | Fix prompts, approved views, SQL checks, or the verifier; rerun every hard gate before release. |
-| Persistent model errors after those fixes | Consider local LoRA only with enough curated examples; require a held-out improvement and no domain/security regressions. |
-| Latency or token-budget regressions | Tune domain prefix caching, retrieval K, prompt size, and runtime limits before increasing model size. |
+## How DeepEval stays 100% sovereign
+
+- Implement a custom **DeepEvalBaseLLM** for internal **Qwen3-14B-AWQ / vLLM on Serverless T4 in centralindia**. Validate the private endpoint; implement `load_model`, `get_model_name`, `generate`, and `a_generate` with schema-aware JSON output, bounded retries, and timeouts. Explicitly pass the same private `model=` instance to every judged metric. [Custom-model contract](https://deepeval.com/guides/guides-using-custom-llms).
+- Pin the supported LLM-only metric mode (`eval_mode="llm"`) and disable hosted hybrid/system-one evaluators and fallbacks. Keep metric versions fixed; do not allow environment defaults to select another judge. [Faithfulness evaluation modes](https://deepeval.com/docs/metrics-faithfulness).
+- Use actual PostgreSQL rows / approved derivations as faithfulness evidence, the user question for relevancy, and expected tool names / parameters for call correctness. Keep ToolCorrectnessMetric deterministic by omitting `available_tools`; any model-based tool-optimality extension must also bind the private judge. [Tool-correctness behavior](https://deepeval.com/docs/metrics-tool-correctness).
+- Before importing DeepEval, set `DEEPEVAL_TELEMETRY_OPT_OUT=1` and `DEEPEVAL_DISABLE_DOTENV=1`. Leave `CONFIDENT_API_KEY` and external-provider credentials unset, do not log in to hosted dashboards, and export sanitized results only to private artifacts. [Telemetry and environment settings](https://deepeval.com/docs/environment-variables).
+- Deny public egress at the network layer and test that attempted external calls fail. Pre-stage pinned packages and model weights through private artifacts; no runtime downloads or cloud fallback. Pin judge checkpoint, prompt, metric versions, and generation settings for comparable runs.
+- Mask PII/MNPI **before any artifact, span, or log capture**. Azure Log Analytics (`centralindia`) remains the default audit store; optional Phoenix or Langfuse must be self-hosted in India with outbound analytics disabled.
+
+## Release reporting and upgrade loop
+
+An always-run reporting step records **every** pass, block, or runner error: run/case IDs, per-domain scores, skipped/error reasons, dataset / prompt / catalog versions, p95, token usage, model and judge **SHA-256**, and release verdict. Mask before capture; send only to `centralindia` Log Analytics or the approved private trace dashboard.
+
+| Eval trend | Upgrade action | Promotion requirement |
+| --- | --- | --- |
+| recall@K drops with pgvector enabled | Tune pgvector / tsvector hybrid rank weights, aliases, retrieval K, and index settings; retain domain filters | Improve held-out retrieval without SQL, grounding, or RBAC regression |
+| SQL/tool accuracy repeatedly stays <90% after prompt, metadata, and tool fixes | Trigger an India-only LoRA experiment using masked, human-verified audit traces; never train on failed or held-out outputs | Release remains blocked until SQL ≥95%, grounding 100%, security zero failures, and faithfulness ≥0.90 |
+| Complex SQL still fails, or T4 memory / p95 limits persist after tuning | Benchmark an A100-hosted larger checkpoint inside the India VNet; compare quality, latency, and cost | Promote only with measured benefit and all gates passing; no automatic hardware upgrade |
+| Numeric or security regression | Fix formulas, SQL access, verifier, or guardrails first | Zero tolerance; a larger model or better judge score cannot waive these gates |
+
+This repository implements the **representation and gate simulation**, not live pytest / DeepEval integration. Real fixtures, a validated local judge, CI wiring, and network controls are required before measuring production quality.
 
 Run UI logic checks with `node --test phase1.test.js phase2.test.js phase3.test.js phase4.test.js`; these are separate from production KPI evaluations.

@@ -109,7 +109,7 @@ summary { cursor: pointer; }
 #q-worm { grid-area: 2 / 3; } #q-siem { grid-area: 2 / 2; } #q-phoenix { grid-area: 2 / 1; }
 #q-phoenix .info-tooltip { left: 0; right: auto; }
 .query-node.optional-node { border-style: dashed; }
-.eval-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+.eval-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; }
 .eval-flow .node { z-index: 1; }
 .eval-flow .node:hover, .eval-flow .node:focus-within { z-index: 4; }
 .eval-flow .node:not(:last-child)::after { content: '→'; position: absolute; right: -29px; top: 50%; color: #a2aabb; font-size: 23px; }
@@ -141,6 +141,9 @@ summary { cursor: pointer; }
 .audit-preview pre { padding: 14px; background: #fff; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
 [hidden] { display: none !important; }
 @media (max-width: 800px) {
+  .eval-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .eval-flow .node { grid-area: auto !important; }
+  .eval-flow .node:nth-child(2)::after { content: none; }
   main { padding: 30px 24px 24px; }
   header { margin-bottom: 28px; }
   .architecture { padding: 22px 20px 0; }
